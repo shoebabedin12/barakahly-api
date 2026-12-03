@@ -36,6 +36,9 @@ export class SettingsService {
       meta_description: setting?.metaDescription ?? null,
       flash_deal_ends_at: setting?.flashDealEndsAt?.toISOString() ?? null,
       maintenance_mode: Boolean(setting?.maintenanceMode),
+      facebook_pixel_id: setting?.facebookPixelId || null,
+      clarity_project_id: setting?.clarityProjectId || null,
+      gtm_id: setting?.gtmId || null,
     };
   }
 }

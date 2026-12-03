@@ -75,6 +75,29 @@ the schema; this app never runs `synchronize: true`.
       → verify secondary cancelled → cleanup), not just code review.
       React: orders list (stats cards, filters, bulk actions) + detail
       page (items, status dropdowns, merge UI, status history).
+- [x] Marketing/SEO moved off Laravel's Blade frontend into the Next.js
+      storefront: GTM, Facebook Pixel (+ PageView on client navigation),
+      Microsoft Clarity, Meta Conversions API (storefront route
+      `/api/meta-events`, token in the storefront's server env), GA4
+      e-commerce dataLayer events (view_item / add_to_cart /
+      begin_checkout / purchase - new, Laravel never had these),
+      sitemap.xml, robots.txt, product-feed.xml (Merchant Center + Meta
+      catalog), product-page OG + JSON-LD, Organization JSON-LD, floating
+      WhatsApp button. `GET /api/v1/settings` now also returns
+      `facebook_pixel_id`, `clarity_project_id`, `gtm_id`; new
+      `GET /api/v1/seo/catalog` feeds the sitemap and product feed.
+- [x] Settings admin (`GET/PUT /api/v1/admin/settings`) — every field of
+      Admin\SettingController: logo/favicon upload into the same
+      storage/app/public/branding folder (old file deleted only after the
+      save commits), store info, flash-deal countdown (stored as the same
+      naive datetime Laravel wrote), social links, the three tracking IDs
+      (format-checked - the storefront refuses malformed ones), SEO, SMTP
+      (password never returned; blank = keep), maintenance mode. Writes
+      the same `activity_logs` row Laravel did, and deletes Laravel's
+      `barakahly-cache-site_settings` cache row so Laravel (still serving
+      the storefront API) doesn't keep the old values for up to an hour.
+      Tests: settings-form-parser.spec.ts + admin-settings.controller.spec.ts
+      (real multipart uploads into a temp dir, DB faked).
 - [ ] Purchases, Investments, Suppliers, Reports (the actual CRUD
       screens - dashboard only reads their totals), custom order
       creation, invoice PDFs — not started

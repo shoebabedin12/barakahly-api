@@ -16,6 +16,7 @@ import { NewsletterModule } from './newsletter/newsletter.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { PagesModule } from './pages/pages.module.js';
 import { ProductsModule } from './products/products.module.js';
+import { SeoModule } from './seo/seo.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { SizesModule } from './sizes/sizes.module.js';
 
@@ -55,6 +56,7 @@ import { SizesModule } from './sizes/sizes.module.js';
     ProductsModule,
     DashboardModule,
     OrdersModule,
+    SeoModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

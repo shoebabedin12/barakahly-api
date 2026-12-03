@@ -59,6 +59,18 @@ export class Setting {
   @Column({ name: 'meta_description', type: 'text', nullable: true })
   metaDescription: string | null;
 
+  // Public marketing/analytics IDs (not secrets - they're embedded in every
+  // storefront page). The Meta Conversions API *token* is a secret and lives
+  // in env, never in this table.
+  @Column({ name: 'facebook_pixel_id', type: 'varchar', nullable: true })
+  facebookPixelId: string | null;
+
+  @Column({ name: 'clarity_project_id', type: 'varchar', nullable: true })
+  clarityProjectId: string | null;
+
+  @Column({ name: 'gtm_id', type: 'varchar', nullable: true })
+  gtmId: string | null;
+
   @Column({ name: 'flash_deal_ends_at', type: 'datetime', nullable: true })
   flashDealEndsAt: Date | null;
 
@@ -85,4 +97,7 @@ export class Setting {
 
   @Column({ name: 'mail_from_name', type: 'varchar', nullable: true })
   mailFromName: string | null;
+
+  @Column({ name: 'updated_at', type: 'timestamp', nullable: true })
+  updatedAt: Date | null;
 }
