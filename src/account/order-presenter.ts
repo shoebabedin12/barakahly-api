@@ -31,6 +31,7 @@ export function presentOrder(
             return {
               id: item.id,
               product_id: item.productId,
+              product_variant_id: item.productVariantId,
               product_name: item.productName,
               variant_color: item.variantColor,
               variant_size: item.variantSize,
