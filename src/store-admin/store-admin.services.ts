@@ -1,4 +1,7 @@
-import { ActivityLogService, columnChanges } from '../activity-log/activity-log.service.js';
+import {
+  ActivityLogService,
+  columnChanges,
+} from '../activity-log/activity-log.service.js';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Not, Repository } from 'typeorm';
@@ -106,7 +109,11 @@ export class CouponsAdminService {
   async remove(id: number) {
     const coupon = await this.findOne(id);
     await this.coupons.delete(coupon.id);
-    await this.activity.record('deleted', null, `Deleted coupon "${coupon.code}"`);
+    await this.activity.record(
+      'deleted',
+      null,
+      `Deleted coupon "${coupon.code}"`,
+    );
   }
 }
 
@@ -385,6 +392,7 @@ const SETTING_TEXT_FIELDS = {
   currency: 10,
   facebook: 255,
   facebookPixelId: 50,
+  facebookDomainVerification: 255,
   clarityProjectId: 50,
   gtmId: 50,
   instagram: 255,
@@ -454,6 +462,20 @@ export class SettingsAdminService {
       if (values[field] && !emailLike.test(values[field] as string))
         errors[field] = ['Please enter a valid email address.'];
     }
+    // Business Manager shows the whole tag; accept it pasted as-is and keep
+    // only the code: <meta name="facebook-domain-verification" content="abc123" />
+    const fbCode = values.facebookDomainVerification;
+    if (fbCode) {
+      const code =
+        /content\s*=\s*["']([^"']*)["']/i.exec(fbCode)?.[1] ?? fbCode;
+      if (/^[A-Za-z0-9]{10,100}$/.test(code.trim())) {
+        values.facebookDomainVerification = code.trim();
+      } else {
+        errors.facebookDomainVerification = [
+          'Paste the code (or the whole meta tag) from Meta Business Manager > Brand safety > Domains.',
+        ];
+      }
+    }
     for (const field of ['facebook', 'instagram', 'youtube'] as const) {
       if (values[field] && !/^https?:\/\//i.test(values[field] as string))
         errors[field] = ['Please enter a full URL (https://...).'];
@@ -502,7 +524,10 @@ export class SettingsAdminService {
       'updated',
       { model: 'Setting', id: setting.id },
       'Updated site settings',
-      columnChanges(this.settings, before, setting, ['mail_password', 'updated_at']),
+      columnChanges(this.settings, before, setting, [
+        'mail_password',
+        'updated_at',
+      ]),
     );
 
     if (logo) await deletePublicFile(oldLogo);

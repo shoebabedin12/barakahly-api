@@ -47,6 +47,13 @@ export class Setting {
   @Column({ name: 'facebook_pixel_id', type: 'varchar', nullable: true })
   facebookPixelId: string | null;
 
+  @Column({
+    name: 'facebook_domain_verification',
+    type: 'varchar',
+    nullable: true,
+  })
+  facebookDomainVerification: string | null;
+
   @Column({ name: 'clarity_project_id', type: 'varchar', nullable: true })
   clarityProjectId: string | null;
 

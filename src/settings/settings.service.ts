@@ -41,6 +41,7 @@ export class SettingsService {
       maintenance_mode: Boolean(setting?.maintenanceMode),
       // Public tracking ids, so the storefront can load Pixel / GTM / Clarity.
       facebook_pixel_id: setting?.facebookPixelId ?? null,
+      facebook_domain_verification: setting?.facebookDomainVerification ?? null,
       gtm_id: setting?.gtmId ?? null,
       clarity_project_id: setting?.clarityProjectId ?? null,
     };
