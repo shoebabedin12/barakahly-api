@@ -4,6 +4,7 @@ import {
   SteadfastClient,
   trackingUrl,
 } from './courier-clients.js';
+import { CouriersService } from './couriers.service.js';
 import { FraudService } from './fraud.service.js';
 import { normalizePhone, phoneVariants } from './phone.js';
 
@@ -49,7 +50,7 @@ describe('courier statuses', () => {
 
   it('builds tracking links', () => {
     expect(trackingUrl('steadfast', '1', 'ABC123', null)).toBe(
-      'https://steadfast.com.bd/t/ABC123',
+      'https://steadfast.com.bd/tracking?q=ABC123',
     );
     expect(trackingUrl('pathao', 'DL1', null, '01712345678')).toContain(
       'consignment_id=DL1',
@@ -314,5 +315,134 @@ describe('FraudService.assess', () => {
       customer: customer('12345'),
     };
     expect((await make([order], []).assess([8]))[8].level).toBe('risky');
+  });
+});
+
+describe('CouriersService', () => {
+  function order(overrides: object = {}) {
+    return {
+      id: 20,
+      orderNumber: 'ORD-20',
+      orderStatus: 'pending',
+      paymentStatus: 'pending',
+      totalAmount: '1310.00',
+      shippingAddress: 'House 1, Road 2, Mirpur, Dhaka\n\nNote: Call first',
+      courier: null,
+      courierConsignmentId: null,
+      courierStatus: null,
+      customer: { name: 'Rahim', phone: '+8801712345678' },
+      items: [
+        {
+          productName: 'Pillow',
+          variantColor: 'Blue',
+          variantSize: null,
+          quantity: 2,
+        },
+      ],
+      ...overrides,
+    };
+  }
+
+  function make(current: object, client: object) {
+    const update = vi.fn(async () => {});
+    const updateStatus = vi.fn(async () => {});
+    const record = vi.fn(async () => {});
+    const service = new CouriersService(
+      { findOne: async () => current, update } as never,
+      { updateStatus } as never,
+      {
+        steadfast: async () => client,
+        pathao: async () => client,
+        enabledProviders: async () => ['steadfast'],
+      } as never,
+      { assess: async () => ({}) } as never,
+      { record } as never,
+    );
+    return { service, update, updateStatus, record };
+  }
+
+  it('books with the order details and marks the order shipped', async () => {
+    const createOrder = vi.fn(async () => ({
+      consignmentId: '99',
+      trackingCode: 'TRK',
+      status: 'in_review',
+    }));
+    const { service, update, updateStatus } = make(order(), { createOrder });
+    await service.book(20, { provider: 'steadfast' });
+    expect(createOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        invoice: 'ORD-20',
+        name: 'Rahim',
+        phone: '01712345678',
+        address: 'House 1, Road 2, Mirpur, Dhaka',
+        note: 'Call first',
+        codAmount: 1310,
+        itemDescription: 'Pillow (Blue) x2',
+        itemQuantity: 2,
+      }),
+    );
+    expect(update).toHaveBeenCalledWith(
+      20,
+      expect.objectContaining({
+        courier: 'steadfast',
+        courierConsignmentId: '99',
+        courierTrackingCode: 'TRK',
+      }),
+    );
+    expect(updateStatus).toHaveBeenCalledWith(20, 'shipped');
+  });
+
+  it('collects nothing on paid orders', async () => {
+    const createOrder = vi.fn(async () => ({
+      consignmentId: '1',
+      trackingCode: null,
+      status: null,
+    }));
+    const { service } = make(order({ paymentStatus: 'paid' }), { createOrder });
+    await service.book(20, { provider: 'steadfast' });
+    expect(createOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ codAmount: 0 }),
+    );
+  });
+
+  it('refuses cancelled or already booked orders', async () => {
+    const createOrder = vi.fn();
+    await expect(
+      make(order({ orderStatus: 'cancelled' }), { createOrder }).service.book(
+        20,
+        { provider: 'steadfast' },
+      ),
+    ).rejects.toThrow(/cancelled order/);
+    await expect(
+      make(order({ courier: 'steadfast', courierConsignmentId: '5' }), {
+        createOrder,
+      }).service.book(20, {
+        provider: 'steadfast',
+      }),
+    ).rejects.toThrow(/Already booked/);
+    expect(createOrder).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['delivered', 'shipped', 'delivered'],
+    ['cancelled', 'shipped', 'cancelled'],
+    ['in_review', 'shipped', null],
+    ['delivered', 'cancelled', null],
+  ])('courier "%s" on a %s order -> %s', async (status, current, expected) => {
+    const { service, update, updateStatus } = make(
+      order({
+        orderStatus: current,
+        courier: 'steadfast',
+        courierConsignmentId: '99',
+      }),
+      { status: async () => status },
+    );
+    await service.refresh(20);
+    expect(update).toHaveBeenCalledWith(
+      20,
+      expect.objectContaining({ courierStatus: status }),
+    );
+    if (expected) expect(updateStatus).toHaveBeenCalledWith(20, expected);
+    else expect(updateStatus).not.toHaveBeenCalled();
   });
 });

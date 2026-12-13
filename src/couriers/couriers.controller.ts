@@ -20,7 +20,7 @@ import { CourierApiError } from './courier-clients.js';
 import { CouriersService } from './couriers.service.js';
 import { FraudService } from './fraud.service.js';
 
-type Body = Record<string, unknown>;
+type JsonBody = Record<string, unknown>;
 
 /** Admin: courier settings, booking, parcel status, COD risk and the phone blocklist. */
 @Controller('api/v1/admin/couriers')
@@ -39,7 +39,7 @@ export class CouriersController {
   }
 
   @Put('accounts/:provider')
-  updateAccount(@Param('provider') provider: string, @Body() body: Body) {
+  updateAccount(@Param('provider') provider: string, @Body() body: JsonBody) {
     return this.accounts.update(provider, body ?? {});
   }
 
@@ -78,7 +78,7 @@ export class CouriersController {
 
   @Post('orders/:id/book')
   @HttpCode(200)
-  book(@Param('id', ParseIntPipe) id: number, @Body() body: Body) {
+  book(@Param('id', ParseIntPipe) id: number, @Body() body: JsonBody) {
     return this.couriers.book(id, body ?? {});
   }
 
@@ -96,7 +96,7 @@ export class CouriersController {
 
   @Post('bulk-book')
   @HttpCode(200)
-  bulkBook(@Body() body: Body) {
+  bulkBook(@Body() body: JsonBody) {
     return this.couriers.bulkBook(body ?? {});
   }
 
@@ -110,7 +110,7 @@ export class CouriersController {
 
   @Post('fraud-check')
   @HttpCode(200)
-  async fraudCheck(@Body() body: Body) {
+  async fraudCheck(@Body() body: JsonBody) {
     try {
       return await this.fraud.courierCheck(
         body?.phone,
@@ -131,12 +131,12 @@ export class CouriersController {
   }
 
   @Post('blocklist')
-  addBlock(@Body() body: Body) {
+  addBlock(@Body() body: JsonBody) {
     return this.fraud.saveBlock(body ?? {});
   }
 
   @Patch('blocklist/:id')
-  updateBlock(@Param('id', ParseIntPipe) id: number, @Body() body: Body) {
+  updateBlock(@Param('id', ParseIntPipe) id: number, @Body() body: JsonBody) {
     return this.fraud.updateBlock(id, body ?? {});
   }
 

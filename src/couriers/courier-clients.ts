@@ -490,7 +490,7 @@ export function trackingUrl(
   phone: string | null,
 ): string | null {
   if (courier === 'steadfast' && trackingCode) {
-    return `https://steadfast.com.bd/t/${encodeURIComponent(trackingCode)}`;
+    return `https://steadfast.com.bd/tracking?q=${encodeURIComponent(trackingCode)}`;
   }
   if (courier === 'pathao' && consignmentId) {
     return `https://merchant.pathao.com/tracking?consignment_id=${encodeURIComponent(consignmentId)}${
