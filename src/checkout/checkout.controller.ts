@@ -17,6 +17,7 @@ import { CheckoutService } from './checkout.service.js';
 import {
   ApplyCouponDto,
   PlaceOrderDto,
+  PhoneCheckDto,
   SendOtpDto,
   VerifyOtpDto,
 } from './dto/checkout.dto.js';
@@ -40,6 +41,14 @@ export class CheckoutController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   sendOtp(@Body() dto: SendOtpDto) {
     return this.placeOrderService.sendOtp(dto.email);
+  }
+
+  /** Step 1 of checkout: may this phone order, and pay cash on delivery? (Admin > Blocklist) */
+  @Post('checkout/phone-check')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  phoneCheck(@Body() dto: PhoneCheckDto) {
+    return this.placeOrderService.phoneCheck(dto.phone);
   }
 
   @Post('checkout/verify-otp')

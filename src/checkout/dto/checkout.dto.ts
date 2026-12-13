@@ -26,6 +26,13 @@ export class SendOtpDto {
   email: string;
 }
 
+export class PhoneCheckDto {
+  @MaxLength(20, max('phone', 20))
+  @IsString(string('phone'))
+  @IsNotEmpty(required('phone'))
+  phone: string;
+}
+
 export class VerifyOtpDto {
   @MaxLength(255, max('email', 255))
   @IsEmail({}, email)

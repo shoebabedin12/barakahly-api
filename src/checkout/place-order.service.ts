@@ -75,6 +75,26 @@ export class PlaceOrderService {
     private readonly push: PushService,
   ) {}
 
+  // ------------------------------------------------------------- phone check
+
+  /**
+   * What checkout may offer this phone: nothing (blocked), or no cash on
+   * delivery. The reason an admin wrote is never shown to the customer.
+   */
+  async phoneCheck(phone: string) {
+    const block = await findPhoneBlock(this.phoneBlocks, phone);
+    return {
+      can_order: block?.action !== 'block_order',
+      cash_on_delivery: !block,
+      message:
+        block?.action === 'block_order'
+          ? 'Sorry, we cannot take an order from this phone number. Please contact us on WhatsApp or Messenger.'
+          : block
+            ? 'Cash on delivery is not available for this phone number. Please pay in advance (bKash or bank transfer).'
+            : null,
+    };
+  }
+
   // -------------------------------------------------------------- verify token
 
   /** Replaces Laravel's Crypt::encryptString: an HMAC-signed {email, ts}. */
