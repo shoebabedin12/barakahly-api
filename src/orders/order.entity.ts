@@ -95,6 +95,35 @@ export class Order {
   @Column({ name: 'shipping_address', type: 'text' })
   shippingAddress: string;
 
+  /** 'steadfast' | 'pathao' once the parcel is booked (see src/couriers). */
+  @Column({ type: 'varchar', nullable: true })
+  courier: string | null;
+
+  @Column({ name: 'courier_consignment_id', type: 'varchar', nullable: true })
+  courierConsignmentId: string | null;
+
+  @Column({ name: 'courier_tracking_code', type: 'varchar', nullable: true })
+  courierTrackingCode: string | null;
+
+  /** The courier's own latest status for the parcel, e.g. in_review, delivered. */
+  @Column({ name: 'courier_status', type: 'varchar', nullable: true })
+  courierStatus: string | null;
+
+  @Column({
+    name: 'courier_cod_amount',
+    type: 'decimal',
+    precision: 10,
+    scale: 2,
+    nullable: true,
+  })
+  courierCodAmount: string | null;
+
+  @Column({ name: 'courier_booked_at', type: 'timestamp', nullable: true })
+  courierBookedAt: Date | null;
+
+  @Column({ name: 'courier_checked_at', type: 'timestamp', nullable: true })
+  courierCheckedAt: Date | null;
+
   @Column({ name: 'created_at', type: 'timestamp' })
   createdAt: Date;
 

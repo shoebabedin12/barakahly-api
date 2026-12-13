@@ -3,6 +3,7 @@ import { iso8601 } from '../common/iso-date.js';
 import type { OrderItem } from '../orders/order-item.entity.js';
 import type { Order } from '../orders/order.entity.js';
 import type { ProductImage } from '../products/product-image.entity.js';
+import { trackingUrl } from '../couriers/courier-clients.js';
 
 /** OrderResource; `items` only when they were loaded (whenLoaded). */
 export function presentOrder(
@@ -21,6 +22,25 @@ export function presentOrder(
     payment_status: order.paymentStatus,
     order_status: order.orderStatus,
     shipping_address: order.shippingAddress,
+    // The courier's own tracking page, once the parcel is booked.
+    courier: order.courier
+      ? {
+          name:
+            order.courier === 'steadfast'
+              ? 'Steadfast'
+              : order.courier === 'pathao'
+                ? 'Pathao'
+                : order.courier,
+          tracking_code:
+            order.courierTrackingCode ?? order.courierConsignmentId,
+          tracking_url: trackingUrl(
+            order.courier,
+            order.courierConsignmentId,
+            order.courierTrackingCode,
+            order.customer?.phone ?? null,
+          ),
+        }
+      : null,
     created_at: iso8601(order.createdAt),
     ...(items
       ? {

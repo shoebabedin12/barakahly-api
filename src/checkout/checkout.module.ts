@@ -12,6 +12,7 @@ import { ShippingZone } from '../shipping-zones/shipping-zone.entity.js';
 import { AbandonedCartReminderService } from './abandoned-cart-reminder.service.js';
 import { AbandonedCart } from './abandoned-cart.entity.js';
 import { CheckoutOtp } from './checkout-otp.entity.js';
+import { PhoneBlock } from '../couriers/courier.entities.js';
 import { CheckoutController } from './checkout.controller.js';
 import { CheckoutService } from './checkout.service.js';
 import { PlaceOrderService } from './place-order.service.js';
@@ -25,6 +26,7 @@ import { PlaceOrderService } from './place-order.service.js';
       AbandonedCart,
       Coupon,
       Setting,
+      PhoneBlock,
     ]),
     CartModule,
     CustomerTokensModule,

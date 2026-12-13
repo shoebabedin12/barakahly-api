@@ -8,7 +8,7 @@ import { ActivityLog } from './activity-log.entity.js';
 
 /** What an entry is about: the Laravel model name, its id and a readable label. */
 export interface ActivitySubject {
-  model: 'Product' | 'Order' | 'Coupon' | 'BlogPost' | 'Setting' | 'Customer' | 'User' | 'Role';
+  model: 'Product' | 'Order' | 'Coupon' | 'BlogPost' | 'Setting' | 'Customer' | 'User' | 'Role' | 'CourierAccount' | 'PhoneBlock';
   id: number;
   label?: string | null;
 }

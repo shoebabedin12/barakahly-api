@@ -31,6 +31,8 @@ import { Setting } from '../settings/setting.entity.js';
 import { ShippingZone } from '../shipping-zones/shipping-zone.entity.js';
 import { AbandonedCart } from './abandoned-cart.entity.js';
 import { CheckoutOtp } from './checkout-otp.entity.js';
+import { PhoneBlock } from '../couriers/courier.entities.js';
+import { findPhoneBlock } from '../couriers/fraud.service.js';
 import {
   checkoutOtpEmail,
   newOrderAdminEmail,
@@ -64,6 +66,8 @@ export class PlaceOrderService {
     private readonly paymentMethods: Repository<PaymentMethod>,
     @InjectRepository(Setting)
     private readonly settings: Repository<Setting>,
+    @InjectRepository(PhoneBlock)
+    private readonly phoneBlocks: Repository<PhoneBlock>,
     private readonly cart: CartService,
     private readonly tokens: SanctumTokenService,
     private readonly account: AccountService,
@@ -272,6 +276,24 @@ export class PlaceOrderService {
         'The selected payment method id is invalid.',
       );
     }
+    // Admin > Blocklist: some numbers may not order at all, others not pay on delivery.
+    const block =
+      (await findPhoneBlock(this.phoneBlocks, dto.phone)) ??
+      (authCustomer
+        ? await findPhoneBlock(this.phoneBlocks, authCustomer.phone)
+        : null);
+    if (block?.action === 'block_order') {
+      throw unprocessable(
+        'Sorry, we cannot take an order from this phone number. Please contact us on WhatsApp or Messenger.',
+      );
+    }
+    if (block?.action === 'no_cod' && paymentMethod.code === 'cod') {
+      throw LaravelValidationException.field(
+        'payment_method_id',
+        'Cash on delivery is not available for this phone number. Please choose an advance payment method (bKash or bank transfer).',
+      );
+    }
+
     if (paymentMethod.requiresTransactionId) {
       const errors: Record<string, string[]> = {};
       if (!dto.transaction_id || typeof dto.transaction_id !== 'string') {

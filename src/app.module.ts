@@ -31,6 +31,7 @@ import { ReportsModule } from './reports/reports.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { SizesModule } from './sizes/sizes.module.js';
 import { FeedsModule } from './feeds/feeds.module.js';
+import { CouriersModule } from './couriers/couriers.module.js';
 import { InventoryModule } from './inventory/inventory.module.js';
 import { StaffModule } from './staff/staff.module.js';
 import { StoreAdminModule } from './store-admin/store-admin.module.js';
@@ -87,6 +88,7 @@ import { StoreAdminModule } from './store-admin/store-admin.module.js';
     OrdersModule,
     StoreAdminModule,
     FeedsModule,
+    CouriersModule,
     InventoryModule,
     ActivityLogModule,
     BlogModule,
