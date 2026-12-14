@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository, type SelectQueryBuilder } from 'typeorm';
-import { Banner } from '../banners/banner.entity.js';
+import { Banner, isBannerInSchedule } from '../banners/banner.entity.js';
 import { Brand } from '../brands/brand.entity.js';
 import { Category } from '../categories/category.entity.js';
 import { assetUrl } from '../common/asset-url.js';
@@ -445,16 +445,19 @@ export class CatalogService {
       .slice(0, 8);
 
     return {
-      banners: banners.map((banner) => ({
-        id: banner.id,
-        title: banner.title,
-        subtitle: banner.subtitle,
-        image: assetUrl(banner.image),
-        button_text: banner.buttonText,
-        button_link: banner.buttonLink,
-        // Not in the Laravel response: lets the storefront place promo banners separately.
-        position: banner.position,
-      })),
+      // Scheduled banners appear and disappear on their own; the storefront re-fetches every minute.
+      banners: banners
+        .filter((banner) => isBannerInSchedule(banner))
+        .map((banner) => ({
+          id: banner.id,
+          title: banner.title,
+          subtitle: banner.subtitle,
+          image: assetUrl(banner.image),
+          button_text: banner.buttonText,
+          button_link: banner.buttonLink,
+          // Not in the Laravel response: lets the storefront place promo banners separately.
+          position: banner.position,
+        })),
       categories: await Promise.all(
         topCategories.map((node) => this.presentCategory(node)),
       ),

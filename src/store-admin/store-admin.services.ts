@@ -224,6 +224,8 @@ export interface BannerForm {
   buttonLink: string | null;
   sortOrder: number;
   status: boolean;
+  startsAt: Date | null;
+  endsAt: Date | null;
 }
 
 /** Multipart bodies arrive as strings; validate and coerce the banner fields. */
@@ -247,6 +249,22 @@ export function parseBannerForm(
   if (!Number.isInteger(sortOrder))
     errors.sortOrder = ['The sort order field must be an integer.'];
 
+  // Schedule: ISO date-time strings (the admin sends UTC); blank = no limit.
+  const moment = (field: 'startsAt' | 'endsAt', label: string) => {
+    const raw = text(body[field]);
+    if (!raw) return null;
+    const date = new Date(raw);
+    if (Number.isNaN(date.getTime())) {
+      errors[field] = [`The ${label} is not a valid date and time.`];
+      return null;
+    }
+    return date;
+  };
+  const startsAt = moment('startsAt', 'start time');
+  const endsAt = moment('endsAt', 'end time');
+  if (startsAt && endsAt && endsAt <= startsAt)
+    errors.endsAt = ['The end time must be after the start time.'];
+
   if (Object.keys(errors).length) throw new LaravelValidationException(errors);
 
   return {
@@ -257,6 +275,8 @@ export function parseBannerForm(
     buttonLink: text(body.buttonLink),
     sortOrder,
     status: body.status !== 'false' && body.status !== '0',
+    startsAt,
+    endsAt,
   };
 }
 
