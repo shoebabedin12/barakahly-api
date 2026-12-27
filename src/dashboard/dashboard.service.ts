@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Customer } from '../customers/customer.entity.js';
 import { Investment } from '../investments/investment.entity.js';
-import { Order } from '../orders/order.entity.js';
+import { Order, recipientName } from '../orders/order.entity.js';
 import { Product } from '../products/product.entity.js';
 import { Purchase } from '../purchases/purchase.entity.js';
 import { Supplier } from '../suppliers/supplier.entity.js';
@@ -129,7 +129,7 @@ export class DashboardService {
       recentOrders: recentOrders.map((o) => ({
         id: o.id,
         orderNumber: o.orderNumber,
-        customerName: o.customer?.name ?? null,
+        customerName: recipientName(o),
         totalAmount: o.totalAmount,
         orderStatus: o.orderStatus,
         paymentStatus: o.paymentStatus,

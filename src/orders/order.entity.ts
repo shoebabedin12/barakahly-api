@@ -92,6 +92,14 @@ export class Order {
   })
   orderStatus: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 
+  /** Who this order is for, as typed when it was placed. */
+  @Column({ name: 'shipping_name', type: 'varchar', nullable: true })
+  shippingName: string | null;
+
+  /** The number to call about this order; may differ from the account's. */
+  @Column({ name: 'shipping_phone', type: 'varchar', nullable: true })
+  shippingPhone: string | null;
+
   @Column({ name: 'shipping_address', type: 'text' })
   shippingAddress: string;
 
@@ -136,3 +144,13 @@ export class Order {
   @OneToMany(() => OrderStatusHistory, (history) => history.order)
   statusHistories: Relation<OrderStatusHistory>[];
 }
+
+/** The name on the order itself; the customer record's name can change later. */
+export const recipientName = (
+  order: Pick<Order, 'shippingName' | 'customer'>,
+): string | null => order.shippingName || order.customer?.name || null;
+
+/** The phone on the order itself, else the customer record's. */
+export const recipientPhone = (
+  order: Pick<Order, 'shippingPhone' | 'customer'>,
+): string | null => order.shippingPhone || order.customer?.phone || null;

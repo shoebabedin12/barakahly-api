@@ -330,6 +330,7 @@ describe('CouriersService', () => {
       courier: null,
       courierConsignmentId: null,
       courierStatus: null,
+      shippingName: null,
       customer: { name: 'Rahim', phone: '+8801712345678' },
       items: [
         {
@@ -390,6 +391,22 @@ describe('CouriersService', () => {
       }),
     );
     expect(updateStatus).toHaveBeenCalledWith(20, 'shipped');
+  });
+
+  it("uses the name and phone on the order, not the customer record's", async () => {
+    const createOrder = vi.fn(async () => ({
+      consignmentId: '1',
+      trackingCode: null,
+      status: null,
+    }));
+    const { service } = make(
+      order({ shippingName: 'Karim', shippingPhone: '01811111111' }),
+      { createOrder },
+    );
+    await service.book(20, { provider: 'steadfast' });
+    expect(createOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Karim', phone: '01811111111' }),
+    );
   });
 
   it('collects nothing on paid orders', async () => {

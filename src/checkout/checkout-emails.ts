@@ -1,6 +1,10 @@
 import type { Customer } from '../customers/customer.entity.js';
 import type { OrderItem } from '../orders/order-item.entity.js';
-import type { Order } from '../orders/order.entity.js';
+import {
+  recipientName,
+  recipientPhone,
+  type Order,
+} from '../orders/order.entity.js';
 
 const escape = (value: string) =>
   value
@@ -105,7 +109,7 @@ export function orderPlacedEmail(
   return layout(
     siteName,
     `              <h1 style="margin:0 0 16px; font-size:20px;">Thank you for your order!</h1>
-              <p style="margin:0 0 8px;">Hi ${escape(customer?.name ?? 'Customer')},</p>
+              <p style="margin:0 0 8px;">Hi ${escape(recipientName(order) ?? 'Customer')},</p>
               <p style="margin:0;">Your order <strong>${escape(order.orderNumber)}</strong> has been placed successfully.</p>
               ${itemsTable(items)}
               <p style="margin:0;"><strong>Subtotal:</strong> ${money(order.subtotal)}<br>
@@ -131,7 +135,7 @@ export function newOrderAdminEmail(
     'New Order Received',
     `              <p style="margin:0 0 16px;">A new order has been placed on your store.</p>
               <p style="margin:0;"><strong>Order Number:</strong> ${escape(order.orderNumber)}<br>
-              <strong>Customer:</strong> ${escape(customer?.name ?? 'N/A')} (${escape(customer?.phone ?? 'N/A')})<br>
+              <strong>Customer:</strong> ${escape(recipientName(order) ?? 'N/A')} (${escape(recipientPhone(order) ?? 'N/A')})<br>
               <strong>Total Amount:</strong> ${money(order.totalAmount)}<br>
               <strong>Payment Method:</strong> ${escape(order.paymentMethod ?? '')}<br>
               <strong>Payment Status:</strong> ${escape(ucfirst(order.paymentStatus))}</p>

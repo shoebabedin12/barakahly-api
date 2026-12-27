@@ -9,7 +9,11 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, MoreThan, Not, Repository } from 'typeorm';
 import { ActivityLogService } from '../activity-log/activity-log.service.js';
-import { Order } from '../orders/order.entity.js';
+import {
+  Order,
+  recipientName,
+  recipientPhone,
+} from '../orders/order.entity.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { CourierAccountsService } from './courier-accounts.service.js';
 import {
@@ -87,7 +91,7 @@ export class CouriersService
   /** Everything the order page's courier panel shows. */
   async panel(id: number) {
     const order = await this.load(id);
-    const phone = normalizePhone(order.customer?.phone);
+    const phone = normalizePhone(recipientPhone(order));
     const { address, note } = splitAddress(order.shippingAddress ?? '');
     const [risk, providers] = await Promise.all([
       this.fraud.assess([order.id]),
@@ -115,8 +119,8 @@ export class CouriersService
           }
         : null,
       defaults: {
-        name: order.customer?.name ?? '',
-        phone: phone ?? order.customer?.phone ?? '',
+        name: recipientName(order) ?? '',
+        phone: phone ?? recipientPhone(order) ?? '',
         address,
         note,
         codAmount:
@@ -166,12 +170,12 @@ export class CouriersService
         ? (body[key] as string).trim()
         : fallback;
 
-    const phone = normalizePhone(text('phone', order.customer?.phone ?? null));
+    const phone = normalizePhone(text('phone', recipientPhone(order)));
     if (!phone)
       throw unprocessable(
         'The customer phone is not a valid Bangladeshi mobile number. Fix it before booking.',
       );
-    const name = text('name', order.customer?.name ?? null);
+    const name = text('name', recipientName(order));
     if (!name) throw unprocessable('The customer name is missing.');
     const address = text('address', saved.address);
     if (!address || address.length < 10)

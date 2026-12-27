@@ -274,8 +274,8 @@ export class PlaceOrderService {
     authCustomer: Customer | undefined,
     dto: PlaceOrderDto,
   ) {
-    // Guests are stored under the local 01XXXXXXXXX form, however they typed it.
-    const phone = authCustomer ? dto.phone : normalizePhone(dto.phone);
+    // Stored in the local 01XXXXXXXXX form, however it was typed.
+    const phone = normalizePhone(dto.phone);
     if (!phone) {
       throw LaravelValidationException.field(
         'phone',
@@ -427,12 +427,12 @@ export class PlaceOrderService {
             );
           } else {
             customer = existing as Customer;
-            if (action !== 'keep') {
+            if (action === 'claim') {
               await manager.update(Customer, customer.id, {
                 updatedAt: new Date(),
                 name: dto.name,
                 address: dto.address,
-                ...(action === 'claim' ? { password } : {}),
+                password,
               });
             }
           }
@@ -485,6 +485,8 @@ export class PlaceOrderService {
               : null,
             paymentStatus: 'pending',
             orderStatus: 'pending',
+            shippingName: dto.name,
+            shippingPhone: phone,
             shippingAddress: dto.address,
           }),
         );

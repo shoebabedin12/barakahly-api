@@ -45,6 +45,17 @@ describe('AccountService.trackOrder', () => {
     }
   });
 
+  it('accepts the number given for the order as well as the account number', async () => {
+    const service = makeService({ ...order, shippingPhone: '01811111111' });
+    for (const phone of ['01811111111', '01686586914']) {
+      const res = await service.trackOrder('ORD-1755000000', phone);
+      expect(res.data.order_number).toBe('ORD-1755000000');
+    }
+    await expect(
+      service.trackOrder('ORD-1755000000', '01700000000'),
+    ).rejects.toThrow(NotFoundException);
+  });
+
   it('omits the address and admin notes', async () => {
     const res = await makeService(order).trackOrder(
       'ORD-1755000000',

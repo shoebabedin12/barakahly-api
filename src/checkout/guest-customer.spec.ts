@@ -16,14 +16,14 @@ describe('guestCustomerAction', () => {
   it('only lets the verified owner of the saved email claim a guest record', () => {
     const guest = { password: null, email: 'Owner@b.com', status: true };
     expect(guestCustomerAction(guest, 'owner@b.com')).toBe('claim');
-    expect(guestCustomerAction(guest, 'attacker@b.com')).toBe('refresh');
-    expect(guestCustomerAction(guest, null)).toBe('refresh');
+    expect(guestCustomerAction(guest, 'attacker@b.com')).toBe('keep');
+    expect(guestCustomerAction(guest, null)).toBe('keep');
     expect(
       guestCustomerAction(
         { password: null, email: null, status: true },
         'attacker@b.com',
       ),
-    ).toBe('refresh');
+    ).toBe('keep');
   });
 
   it('never lets a disabled record be claimed or changed', () => {

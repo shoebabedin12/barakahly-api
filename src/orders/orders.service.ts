@@ -57,7 +57,7 @@ export class OrdersService {
     if (query.search) {
       qb.andWhere(
         `(order.orderNumber LIKE :search OR order.couponCode LIKE :search OR order.transactionId LIKE :search
-          OR customer.name LIKE :search OR customer.phone LIKE :search OR customer.email LIKE :search)`,
+          OR order.shippingName LIKE :search OR order.shippingPhone LIKE :search OR customer.name LIKE :search OR customer.phone LIKE :search OR customer.email LIKE :search)`,
         { search: `%${query.search}%` },
       );
     }
@@ -167,12 +167,10 @@ export class OrdersService {
         relations: { variants: { color: true, size: true } },
         order: { name: 'ASC' },
       }),
-      this.dataSource
-        .getRepository(PaymentMethod)
-        .find({
-          where: { status: true },
-          order: { sortOrder: 'ASC', id: 'ASC' },
-        }),
+      this.dataSource.getRepository(PaymentMethod).find({
+        where: { status: true },
+        order: { sortOrder: 'ASC', id: 'ASC' },
+      }),
       this.dataSource
         .getRepository(ShippingZone)
         .find({ where: { status: true }, order: { id: 'ASC' } }),
@@ -319,6 +317,8 @@ export class OrdersService {
           paymentGateway: paymentMethod.code,
           paymentStatus: 'pending',
           orderStatus: 'pending',
+          shippingName: dto.customerName.trim(),
+          shippingPhone: phone,
           shippingAddress:
             dto.shippingAddress + (notes ? `\n\nNote: ${notes}` : ''),
         }),

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, type SelectQueryBuilder } from 'typeorm';
-import { Order } from '../orders/order.entity.js';
+import { Order, recipientName, recipientPhone } from '../orders/order.entity.js';
 import { adminPage } from '../store-admin/admin-page.js';
 
 /** Orders are stored in UTC; the shop runs on Bangladesh time, so days and months are counted in +06:00. */
@@ -158,8 +158,8 @@ export class ReportsService {
         [
           dayMonthYear(o.createdAt),
           o.orderNumber,
-          o.customer?.name ?? 'Guest',
-          o.customer?.phone ?? '',
+          recipientName(o) ?? 'Guest',
+          recipientPhone(o) ?? '',
           o.subtotal,
           o.discountAmount,
           o.shippingCharge,
@@ -179,7 +179,7 @@ export class ReportsService {
       id: o.id,
       orderNumber: o.orderNumber,
       createdAt: o.createdAt,
-      customer: o.customer ? { id: o.customer.id, name: o.customer.name, phone: o.customer.phone } : null,
+      customer: o.customer ? { id: o.customer.id, name: recipientName(o), phone: recipientPhone(o) } : null,
       subtotal: o.subtotal,
       discountAmount: o.discountAmount,
       shippingCharge: o.shippingCharge,

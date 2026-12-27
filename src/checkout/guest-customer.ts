@@ -1,4 +1,4 @@
-export type GuestCustomerAction = 'create' | 'claim' | 'refresh' | 'keep';
+export type GuestCustomerAction = 'create' | 'claim' | 'keep';
 
 /**
  * What a guest order may do to the customer record its phone belongs to.
@@ -6,11 +6,10 @@ export type GuestCustomerAction = 'create' | 'claim' | 'refresh' | 'keep';
  * signed in to a record made by this very order ('create' with a password), or
  * to a passwordless one whose saved email they have just verified ('claim').
  *
- * - create:  no record yet, make one
- * - claim:   set the password they chose and sign them in
- * - refresh: passwordless guest record - record the order, update name/address
- * - keep:    someone's account, or one the shop disabled - record the order,
- *            change nothing
+ * - create: no record yet, make one
+ * - claim:  set the password they chose and sign them in
+ * - keep:   any other existing record - record the order, change nothing. The
+ *           name and address typed for the order are saved on the order.
  */
 export function guestCustomerAction(
   existing: {
@@ -27,5 +26,5 @@ export function guestCustomerAction(
     existing.email?.toLowerCase() === verifiedEmail.toLowerCase()
   )
     return 'claim';
-  return 'refresh';
+  return 'keep';
 }

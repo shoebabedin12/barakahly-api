@@ -93,10 +93,12 @@ export class AccountService {
       relations: { customer: true },
     });
     const last10 = (value: string) => value.replace(/\D/g, '').slice(-10);
+    // Either the number given for this order or the account's own.
+    const phones = [order?.shippingPhone, order?.customer?.phone];
     if (
-      !order?.customer?.phone ||
+      !order ||
       last10(phone).length < 10 ||
-      last10(order.customer.phone) !== last10(phone)
+      !phones.some((known) => known && last10(known) === last10(phone))
     )
       throw notFound;
 

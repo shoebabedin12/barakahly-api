@@ -1,7 +1,7 @@
 import { assetUrl } from '../common/asset-url.js';
 import { iso8601 } from '../common/iso-date.js';
 import type { OrderItem } from '../orders/order-item.entity.js';
-import type { Order } from '../orders/order.entity.js';
+import { recipientPhone, type Order } from '../orders/order.entity.js';
 import type { ProductImage } from '../products/product-image.entity.js';
 import { trackingUrl } from '../couriers/courier-clients.js';
 
@@ -37,7 +37,7 @@ export function presentOrder(
             order.courier,
             order.courierConsignmentId,
             order.courierTrackingCode,
-            order.customer?.phone ?? null,
+            recipientPhone(order),
           ),
         }
       : null,

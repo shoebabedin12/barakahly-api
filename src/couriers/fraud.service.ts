@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Like, Repository } from 'typeorm';
 import { ActivityLogService } from '../activity-log/activity-log.service.js';
 import { LaravelValidationException } from '../common/laravel-validation.js';
-import { Order } from '../orders/order.entity.js';
+import { Order, recipientPhone } from '../orders/order.entity.js';
 import { adminPage, orNotFound } from '../store-admin/admin-page.js';
 import { CourierAccountsService } from './courier-accounts.service.js';
 import {
@@ -86,7 +86,7 @@ export class FraudService {
     });
 
     const phoneOf = new Map<number, string | null>(
-      targets.map((order) => [order.id, normalizePhone(order.customer?.phone)]),
+      targets.map((order) => [order.id, normalizePhone(recipientPhone(order))]),
     );
     const phones = [
       ...new Set([...phoneOf.values()].filter((p): p is string => !!p)),
@@ -97,14 +97,17 @@ export class FraudService {
       ? await this.orders
           .createQueryBuilder('o')
           .innerJoinAndSelect('o.customer', 'customer')
-          .where('customer.phone IN (:...variants)', {
-            variants: phones.flatMap(phoneVariants),
-          })
+          .where(
+            '(o.shippingPhone IN (:...variants) OR customer.phone IN (:...variants))',
+            {
+              variants: phones.flatMap(phoneVariants),
+            },
+          )
           .getMany()
       : [];
     const byPhone = new Map<string, Order[]>();
     for (const order of related) {
-      const phone = normalizePhone(order.customer?.phone);
+      const phone = normalizePhone(recipientPhone(order));
       if (!phone) continue;
       byPhone.set(phone, [...(byPhone.get(phone) ?? []), order]);
     }

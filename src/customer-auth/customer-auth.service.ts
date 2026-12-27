@@ -242,9 +242,14 @@ export class CustomerAuthService {
       .where('customer.id = :id', { id: customer.id })
       .getOne();
     if (row?.password) {
-      const valid = password ? await bcrypt.compare(password, row.password) : false;
+      const valid = password
+        ? await bcrypt.compare(password, row.password)
+        : false;
       if (!valid) {
-        throw LaravelValidationException.field('password', 'The password is incorrect.');
+        throw LaravelValidationException.field(
+          'password',
+          'The password is incorrect.',
+        );
       }
     }
 
@@ -253,6 +258,11 @@ export class CustomerAuthService {
         tokenableType: CUSTOMER_TOKENABLE_TYPE,
         tokenableId: customer.id,
       });
+      await manager.update(
+        Order,
+        { customerId: customer.id },
+        { shippingName: null, shippingPhone: null },
+      );
       await manager.delete(Customer, customer.id);
     });
     if (row?.avatar) await deletePublicFile(row.avatar);
