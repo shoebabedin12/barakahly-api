@@ -405,11 +405,13 @@ export class PlaceOrderService {
             : null;
 
           if (action === 'create') {
-            // Emails are unique: a guest typing one that is already on another
-            // record can still order, it just isn't saved twice.
-            const emailTaken =
-              email !== null && (await manager.existsBy(Customer, { email }));
-            if (emailTaken && opensAccount)
+            // Only a verified email is saved: owning it is what later lets
+            // someone claim this record and see its orders.
+            const verifiedEmail = opensAccount ? email : null;
+            if (
+              verifiedEmail &&
+              (await manager.existsBy(Customer, { email: verifiedEmail }))
+            )
               throw new Error(
                 'This email already has an account. Please sign in to order.',
               );
@@ -418,7 +420,7 @@ export class PlaceOrderService {
                 name: dto.name,
                 phone,
                 address: dto.address,
-                email: emailTaken ? null : email,
+                email: verifiedEmail,
                 status: true,
                 password,
               }),
@@ -430,7 +432,7 @@ export class PlaceOrderService {
                 updatedAt: new Date(),
                 name: dto.name,
                 address: dto.address,
-                ...(action === 'claim' ? { status: true, password } : {}),
+                ...(action === 'claim' ? { password } : {}),
               });
             }
           }

@@ -9,14 +9,19 @@ export type GuestCustomerAction = 'create' | 'claim' | 'refresh' | 'keep';
  * - create:  no record yet, make one
  * - claim:   set the password they chose and sign them in
  * - refresh: passwordless guest record - record the order, update name/address
- * - keep:    someone's account - record the order, change nothing
+ * - keep:    someone's account, or one the shop disabled - record the order,
+ *            change nothing
  */
 export function guestCustomerAction(
-  existing: { password: string | null; email: string | null } | null,
+  existing: {
+    password: string | null;
+    email: string | null;
+    status: boolean;
+  } | null,
   verifiedEmail: string | null,
 ): GuestCustomerAction {
   if (!existing) return 'create';
-  if (existing.password) return 'keep';
+  if (existing.password || !existing.status) return 'keep';
   if (
     verifiedEmail &&
     existing.email?.toLowerCase() === verifiedEmail.toLowerCase()
