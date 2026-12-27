@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 
 const required = (field: string) => ({
@@ -61,10 +62,11 @@ export class PlaceOrderDto {
   @IsNotEmpty(required('phone'))
   phone: string;
 
+  // Optional: a guest needs only a name, phone and address.
+  @ValidateIf((dto: PlaceOrderDto) => Boolean(dto.email))
   @MaxLength(255, max('email', 255))
   @IsEmail({}, email)
-  @IsNotEmpty(required('email'))
-  email: string;
+  email?: string | null;
 
   @IsString(string('address'))
   @IsNotEmpty(required('address'))
@@ -84,7 +86,7 @@ export class PlaceOrderDto {
   @IsString(string('coupon code'))
   coupon_code?: string | null;
 
-  // Required for guests only - checked in the service.
+  // Only when a guest also sets a password to open an account - checked in the service.
   @IsOptional()
   @IsString(string('verify token'))
   verify_token?: string | null;

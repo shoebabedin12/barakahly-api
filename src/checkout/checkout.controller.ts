@@ -75,6 +75,8 @@ export class CheckoutController {
 
   @Post('checkout')
   @HttpCode(201)
+  // Guests order without verifying anything, so keep floods of fake orders out.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(OptionalCustomerGuard)
   placeOrder(@Req() request: CustomerRequest, @Body() dto: PlaceOrderDto) {
     return this.placeOrderService.placeOrder(

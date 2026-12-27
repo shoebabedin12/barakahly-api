@@ -33,6 +33,9 @@ import { AbandonedCart } from './abandoned-cart.entity.js';
 import { CheckoutOtp } from './checkout-otp.entity.js';
 import { PhoneBlock } from '../couriers/courier.entities.js';
 import { findPhoneBlock } from '../couriers/fraud.service.js';
+import { normalizePhone, phoneVariants } from '../couriers/phone.js';
+import { payLinkUrl } from '../payments/pay-link.js';
+import { guestCustomerAction } from './guest-customer.js';
 import {
   checkoutOtpEmail,
   newOrderAdminEmail,
@@ -271,8 +274,22 @@ export class PlaceOrderService {
     authCustomer: Customer | undefined,
     dto: PlaceOrderDto,
   ) {
-    if (!authCustomer) {
+    // Guests are stored under the local 01XXXXXXXXX form, however they typed it.
+    const phone = authCustomer ? dto.phone : normalizePhone(dto.phone);
+    if (!phone) {
+      throw LaravelValidationException.field(
+        'phone',
+        'Please enter a valid mobile number, like 01712345678.',
+      );
+    }
+    const email = dto.email || null;
+    // A guest who also sends a password is opening an account (the mobile app
+    // does this), which still needs a verified email.
+    const opensAccount = !authCustomer && Boolean(dto.password);
+
+    if (opensAccount) {
       const errors: Record<string, string[]> = {};
+      if (!email) errors.email = ['The email field is required.'];
       if (!dto.verify_token)
         errors.verify_token = ['The verify token field is required.'];
       const problems = passwordErrors(dto.password, dto.password_confirmation);
@@ -280,7 +297,7 @@ export class PlaceOrderService {
       if (Object.keys(errors).length)
         throw new LaravelValidationException(errors);
 
-      if (!this.verifiedEmailMatches(dto.verify_token, dto.email)) {
+      if (!this.verifiedEmailMatches(dto.verify_token, email as string)) {
         throw unprocessable(
           'Please verify your email address before placing the order.',
         );
@@ -366,48 +383,59 @@ export class PlaceOrderService {
             updatedAt: new Date(),
             name: dto.name,
             address: dto.address,
-            email: dto.email || authCustomer.email,
+            email: email ?? authCustomer.email,
           });
           customer = authCustomer;
         } else {
           const existing = await manager
             .createQueryBuilder(Customer, 'customer')
             .addSelect('customer.password')
-            .where('customer.phone = :phone', { phone: dto.phone })
+            .where('customer.phone IN (:...phones)', {
+              phones: phoneVariants(phone),
+            })
+            // Should two forms of the number exist, the real account wins.
+            .orderBy('customer.password', 'DESC')
             .getOne();
+          const action = guestCustomerAction(
+            existing,
+            opensAccount ? email : null,
+          );
+          const password = opensAccount
+            ? await hashPassword(dto.password as string)
+            : null;
 
-          if (existing?.password) {
-            // The phone already belongs to an account with a password. The
-            // order is still recorded against it, but the guest is neither
-            // signed into that account nor allowed to change its details -
-            // knowing a phone number must not grant access to someone's account.
-            customer = existing;
+          if (action === 'create') {
+            // Emails are unique: a guest typing one that is already on another
+            // record can still order, it just isn't saved twice.
+            const emailTaken =
+              email !== null && (await manager.existsBy(Customer, { email }));
+            if (emailTaken && opensAccount)
+              throw new Error(
+                'This email already has an account. Please sign in to order.',
+              );
+            customer = await manager.save(
+              manager.create(Customer, {
+                name: dto.name,
+                phone,
+                address: dto.address,
+                email: emailTaken ? null : email,
+                status: true,
+                password,
+              }),
+            );
           } else {
-            const password = await hashPassword(dto.password as string);
-            if (existing) {
-              await manager.update(Customer, existing.id, {
+            customer = existing as Customer;
+            if (action !== 'keep') {
+              await manager.update(Customer, customer.id, {
                 updatedAt: new Date(),
                 name: dto.name,
                 address: dto.address,
-                email: dto.email,
-                status: true,
-                password,
+                ...(action === 'claim' ? { status: true, password } : {}),
               });
-              customer = existing;
-            } else {
-              customer = await manager.save(
-                manager.create(Customer, {
-                  name: dto.name,
-                  phone: dto.phone,
-                  address: dto.address,
-                  email: dto.email,
-                  status: true,
-                  password,
-                }),
-              );
             }
-            newToken = await this.tokens.issue(customer.id);
           }
+          if (opensAccount && (action === 'create' || action === 'claim'))
+            newToken = await this.tokens.issue(customer.id);
         }
 
         for (const line of lines) {
@@ -495,10 +523,12 @@ export class PlaceOrderService {
       throw unprocessable((error as Error).message);
     }
 
-    await this.abandonedCarts.update(
-      { email: dto.email, recoveredAt: IsNull() },
-      { recoveredAt: new Date(), updatedAt: new Date() },
-    );
+    if (email) {
+      await this.abandonedCarts.update(
+        { email, recoveredAt: IsNull() },
+        { recoveredAt: new Date(), updatedAt: new Date() },
+      );
+    }
 
     const order = await this.dataSource.getRepository(Order).findOneOrFail({
       where: { id: orderId },
@@ -509,7 +539,15 @@ export class PlaceOrderService {
       void this.sendOrderPlacedNotifications(order);
     }
 
-    return { order: await this.account.orderWithItems(order), token: newToken };
+    return {
+      order: await this.account.orderWithItems(order),
+      token: newToken,
+      // Guests can't call the signed-in payment endpoint, so they get a signed link.
+      payment_url:
+        paymentMethod.code === 'sslcommerz'
+          ? payLinkUrl(order.orderNumber)
+          : null,
+    };
   }
 
   /** OrderNotificationService::sendOrderPlacedNotifications. Also called by
