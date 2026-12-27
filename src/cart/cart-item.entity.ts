@@ -45,11 +45,20 @@ export class CartItem {
   updatedAt: Date;
 }
 
-/** CartItem::getUnitPriceAttribute - the variant's own price, else the product's sale price. */
+/** What one unit costs: the variant's sale price, else its own price, else the product's. Same order as the product feed and admin orders. */
 export function cartUnitPrice(item: CartItem): number {
   const price =
-    item.variant?.price ?? item.product.discountPrice ?? item.product.price;
+    item.variant?.discountPrice ??
+    item.variant?.price ??
+    item.product.discountPrice ??
+    item.product.price;
   return Number(price);
+}
+
+/** The regular price to cross out, or null when the line isn't discounted. */
+export function cartOriginalPrice(item: CartItem): number | null {
+  const regular = Number(item.variant?.price ?? item.product.price);
+  return cartUnitPrice(item) < regular ? regular : null;
 }
 
 export function cartSubtotal(item: CartItem): number {

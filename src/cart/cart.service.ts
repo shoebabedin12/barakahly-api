@@ -15,6 +15,7 @@ import { Product } from '../products/product.entity.js';
 import {
   CartItem,
   cartAvailableStock,
+  cartOriginalPrice,
   cartSubtotal,
   cartUnitPrice,
 } from './cart-item.entity.js';
@@ -81,10 +82,6 @@ export class CartService {
         line.variant?.image ??
         images.find((img) => img.productId === line.productId)?.image ??
         null;
-      const hasDiscount =
-        !line.variant &&
-        line.product.discountPrice !== null &&
-        Number(line.product.discountPrice) < Number(line.product.price);
 
       return {
         id: line.id,
@@ -97,7 +94,7 @@ export class CartService {
         variant_size: line.variant?.size?.name ?? null,
         image: image ? assetUrl(image) : null,
         unit_price: cartUnitPrice(line),
-        original_price: hasDiscount ? Number(line.product.price) : null,
+        original_price: cartOriginalPrice(line),
         quantity: line.quantity,
         max_stock: cartAvailableStock(line),
         subtotal: cartSubtotal(line),
