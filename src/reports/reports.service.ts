@@ -149,8 +149,10 @@ export class ReportsService {
       .addOrderBy('o.id', 'DESC')
       .getMany();
     const cell = (v: string | number | null | undefined) => {
-      const s = v === null || v === undefined ? '' : String(v);
-      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      let s = v === null || v === undefined ? '' : String(v);
+      // Customers type their own names: stop Excel reading one as a formula.
+      if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d.]+$/.test(s)) s = `'${s}`;
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const lines = [
       'Date,Order Number,Customer,Phone,Subtotal,Discount,Shipping,Grand Total,Payment Status,Order Status',

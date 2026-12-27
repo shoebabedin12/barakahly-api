@@ -56,6 +56,20 @@ describe('AccountService.trackOrder', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
+  it('never reveals the other phone in the courier link', async () => {
+    const service = makeService({
+      ...order,
+      shippingPhone: '01811111111',
+      courier: 'pathao',
+      courierConsignmentId: 'C1',
+    });
+    const link = async (phone: string) =>
+      (await service.trackOrder('ORD-1755000000', phone)).data.courier
+        ?.tracking_url;
+    expect(await link('01811111111')).toContain('phone=01811111111');
+    expect(await link('01686586914')).not.toContain('phone');
+  });
+
   it('omits the address and admin notes', async () => {
     const res = await makeService(order).trackOrder(
       'ORD-1755000000',

@@ -306,6 +306,33 @@ describe('FraudService.assess', () => {
     expect(risk.courier.steadfast?.successRate).toBe(40);
   });
 
+  it("still counts the account's history when an order gives another phone", async () => {
+    const order = {
+      id: 9,
+      createdAt: now,
+      orderStatus: 'pending',
+      courier: null,
+      shippingPhone: '01811111111',
+      customer: customer('01712345678'),
+    };
+    const returned = {
+      id: 1,
+      createdAt: hoursAgo(500),
+      orderStatus: 'cancelled',
+      courier: 'steadfast',
+      customer: customer('01712345678'),
+    };
+    const blocks = [{ phone: '01712345678', action: 'no_cod' }];
+    const risk = (
+      await make([order], [order, returned], blocks).assess([9])
+    )[9];
+    expect(risk.level).toBe('risky');
+    expect(risk.history.returned).toBe(1);
+    expect(risk.reasons.map((r) => r.text)).toContain(
+      'Phone is on the blocklist (no cash on delivery)',
+    );
+  });
+
   it('treats an invalid phone as risky', async () => {
     const order = {
       id: 8,

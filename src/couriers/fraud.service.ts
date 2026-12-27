@@ -56,6 +56,15 @@ export async function findPhoneBlock(
   return phone ? blocks.findOneBy({ phone }) : null;
 }
 
+/** The number given for the order and the account's own, when they differ. */
+const orderPhones = (order: Order): string[] => [
+  ...new Set(
+    [recipientPhone(order), order.customer?.phone]
+      .map(normalizePhone)
+      .filter((phone): phone is string => !!phone),
+  ),
+];
+
 /**
  * COD fraud signals for orders: the shop's own history with the phone
  * (delivered, cancelled, returned parcels, other orders in the last 24 hours),
@@ -85,12 +94,7 @@ export class FraudService {
       relations: { customer: true },
     });
 
-    const phoneOf = new Map<number, string | null>(
-      targets.map((order) => [order.id, normalizePhone(recipientPhone(order))]),
-    );
-    const phones = [
-      ...new Set([...phoneOf.values()].filter((p): p is string => !!p)),
-    ];
+    const phones = [...new Set(targets.flatMap(orderPhones))];
 
     // Every order ever placed from these phones, matched on any stored form.
     const related = phones.length
@@ -107,9 +111,8 @@ export class FraudService {
       : [];
     const byPhone = new Map<string, Order[]>();
     for (const order of related) {
-      const phone = normalizePhone(recipientPhone(order));
-      if (!phone) continue;
-      byPhone.set(phone, [...(byPhone.get(phone) ?? []), order]);
+      for (const phone of orderPhones(order))
+        byPhone.set(phone, [...(byPhone.get(phone) ?? []), order]);
     }
 
     const blocks = phones.length
@@ -121,15 +124,29 @@ export class FraudService {
 
     const result: Record<number, OrderRisk> = {};
     for (const order of targets) {
-      const phone = phoneOf.get(order.id) ?? null;
-      const others = (phone ? (byPhone.get(phone) ?? []) : []).filter(
-        (o) => o.id !== order.id,
-      );
-      const block = phone
-        ? (blocks.find((b) => b.phone === phone) ?? null)
-        : null;
+      const phone = normalizePhone(recipientPhone(order));
+      const known = orderPhones(order);
+      const others = [
+        ...new Map(
+          known
+            .flatMap((p) => byPhone.get(p) ?? [])
+            .filter((o) => o.id !== order.id)
+            .map((o) => [o.id, o]),
+        ).values(),
+      ];
+      // The strictest answer about either number counts.
+      const matching = blocks.filter((b) => known.includes(b.phone));
+      const block =
+        matching.find((b) => b.action === 'block_order') ?? matching[0] ?? null;
       const courier: OrderRisk['courier'] = {};
-      for (const check of checks.filter((c) => c.phone === phone)) {
+      for (const check of checks.filter((c) => known.includes(c.phone))) {
+        const seen = courier[check.provider]?.successRate ?? null;
+        if (
+          courier[check.provider] &&
+          (check.result.successRate === null ||
+            (seen !== null && seen <= check.result.successRate))
+        )
+          continue;
         courier[check.provider] = {
           ...check.result,
           checkedAt: check.updatedAt,

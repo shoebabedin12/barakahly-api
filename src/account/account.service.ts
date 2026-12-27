@@ -66,7 +66,7 @@ export class AccountService {
     return { data: await this.orderWithItems(order) };
   }
 
-  async orderWithItems(order: Order) {
+  async orderWithItems(order: Order, trackingPhone?: string | null) {
     const items = await this.orderItems.find({
       where: { orderId: order.id },
       order: { id: 'ASC' },
@@ -75,7 +75,7 @@ export class AccountService {
       .map((item) => item.productId)
       .filter((id): id is number => id !== null);
     const images = await this.presenter.imagesFor([...new Set(productIds)]);
-    return presentOrder(order, items, images);
+    return presentOrder(order, items, images, trackingPhone);
   }
 
   /**
@@ -108,7 +108,14 @@ export class AccountService {
     });
     // The delivery address stays out: the order number + phone pair is not a login.
     const { shipping_address: _address, ...presented } =
-      await this.orderWithItems(order);
+      await this.orderWithItems(
+        order,
+        // The courier link carries a phone: only ever the one they gave us.
+        last10(order.shippingPhone ?? order.customer?.phone ?? '') ===
+          last10(phone)
+          ? undefined
+          : null,
+      );
     void _address;
     return {
       data: {

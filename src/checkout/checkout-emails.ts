@@ -98,7 +98,10 @@ export function checkoutOtpEmail(siteName: string, code: string) {
   );
 }
 
-/** emails.order-placed - sent to the customer. */
+/**
+ * emails.order-placed - sent to the customer. Greets them by their own name: the
+ * order's name may have been typed by a guest who only knows their phone.
+ */
 export function orderPlacedEmail(
   siteName: string,
   order: Order,
@@ -109,7 +112,7 @@ export function orderPlacedEmail(
   return layout(
     siteName,
     `              <h1 style="margin:0 0 16px; font-size:20px;">Thank you for your order!</h1>
-              <p style="margin:0 0 8px;">Hi ${escape(recipientName(order) ?? 'Customer')},</p>
+              <p style="margin:0 0 8px;">Hi ${escape(customer?.name ?? 'Customer')},</p>
               <p style="margin:0;">Your order <strong>${escape(order.orderNumber)}</strong> has been placed successfully.</p>
               ${itemsTable(items)}
               <p style="margin:0;"><strong>Subtotal:</strong> ${money(order.subtotal)}<br>

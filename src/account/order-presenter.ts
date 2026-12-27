@@ -10,6 +10,8 @@ export function presentOrder(
   order: Order,
   items?: OrderItem[],
   imagesByProduct?: Map<number, ProductImage[]>,
+  /** Phone for the courier's tracking link; null leaves it out. */
+  trackingPhone: string | null = recipientPhone(order),
 ) {
   return {
     id: order.id,
@@ -37,7 +39,7 @@ export function presentOrder(
             order.courier,
             order.courierConsignmentId,
             order.courierTrackingCode,
-            recipientPhone(order),
+            trackingPhone,
           ),
         }
       : null,
