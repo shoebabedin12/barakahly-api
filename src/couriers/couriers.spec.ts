@@ -333,6 +333,43 @@ describe('FraudService.assess', () => {
     );
   });
 
+  it('keeps the riskier courier record of the two phones, in either order', async () => {
+    const order = {
+      id: 1,
+      createdAt: now,
+      orderStatus: 'pending',
+      courier: null,
+      shippingPhone: '01812345678',
+      customer: customer('01712345678'),
+    };
+    const check = (phone: string, delivered: number, total: number) => ({
+      phone,
+      provider: 'steadfast',
+      updatedAt: now,
+      result: {
+        total,
+        delivered,
+        cancelled: total - delivered,
+        successRate: total ? (delivered / total) * 100 : 0,
+      },
+    });
+    const risky = check('01712345678', 10, 20);
+    // A lower rate on one parcel, or on none, must not hide 10 of 20.
+    for (const weak of [
+      check('01812345678', 0, 1),
+      check('01812345678', 0, 0),
+    ]) {
+      for (const checks of [
+        [weak, risky],
+        [risky, weak],
+      ]) {
+        const risk = (await make([order], [order], [], checks).assess([1]))[1];
+        expect(risk.level).toBe('risky');
+        expect(risk.courier.steadfast?.total).toBe(20);
+      }
+    }
+  });
+
   it('treats an invalid phone as risky', async () => {
     const order = {
       id: 8,

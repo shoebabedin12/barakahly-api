@@ -65,6 +65,21 @@ const orderPhones = (order: Order): string[] => [
   ),
 ];
 
+/** What a courier's record says about a phone; null when it has no usable data. */
+function courierLevel(history: CourierHistory): RiskLevel | null {
+  if (history.successRate === null || !history.total) return null;
+  if (history.total >= 3 && history.successRate < 60) return 'risky';
+  return history.successRate < 80 ? 'warning' : 'safe';
+}
+
+/** Orders courier records by severity, then by the lower success rate. */
+function isWorse(a: CourierHistory, b: CourierHistory): boolean {
+  const [levelA, levelB] = [courierLevel(a), courierLevel(b)];
+  if (levelA === null || levelB === null) return levelA !== null;
+  if (levelA !== levelB) return RANK[levelA] > RANK[levelB];
+  return (a.successRate ?? 100) < (b.successRate ?? 100);
+}
+
 /**
  * COD fraud signals for orders: the shop's own history with the phone
  * (delivered, cancelled, returned parcels, other orders in the last 24 hours),
@@ -140,13 +155,8 @@ export class FraudService {
         matching.find((b) => b.action === 'block_order') ?? matching[0] ?? null;
       const courier: OrderRisk['courier'] = {};
       for (const check of checks.filter((c) => known.includes(c.phone))) {
-        const seen = courier[check.provider]?.successRate ?? null;
-        if (
-          courier[check.provider] &&
-          (check.result.successRate === null ||
-            (seen !== null && seen <= check.result.successRate))
-        )
-          continue;
+        const seen = courier[check.provider];
+        if (seen && !isWorse(check.result, seen)) continue;
         courier[check.provider] = {
           ...check.result,
           checkedAt: check.updatedAt,
@@ -210,12 +220,11 @@ export class FraudService {
       );
 
     for (const [provider, history] of Object.entries(courier)) {
-      if (!history || history.successRate === null || !history.total) continue;
+      const level = history && courierLevel(history);
+      if (!level) continue;
       const name = provider === 'steadfast' ? 'Steadfast' : 'Pathao';
       const text = `${name}: ${history.successRate}% delivered (${history.delivered ?? '?'}/${history.total})`;
-      if (history.total >= 3 && history.successRate < 60) add('risky', text);
-      else if (history.successRate < 80) add('warning', text);
-      else add('safe', text);
+      add(level, text);
     }
 
     if (delivered)
